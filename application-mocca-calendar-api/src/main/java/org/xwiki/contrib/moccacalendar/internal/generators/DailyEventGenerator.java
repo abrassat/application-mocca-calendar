@@ -48,7 +48,7 @@ public class DailyEventGenerator extends AbstractRecurrentEventGenerator
     }
 
     @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom)
+    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
     {
         jumpByWholePeriods(cal, ChronoUnit.DAYS, 1, duration, dateFrom);
     }

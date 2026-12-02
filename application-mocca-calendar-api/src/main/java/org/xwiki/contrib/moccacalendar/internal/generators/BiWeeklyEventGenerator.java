@@ -48,7 +48,7 @@ public class BiWeeklyEventGenerator extends AbstractRecurrentEventGenerator
     }
 
     @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom)
+    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
     {
         jumpByWholePeriods(cal, ChronoUnit.WEEKS, 2, duration, dateFrom);
     }

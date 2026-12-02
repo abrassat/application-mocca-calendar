@@ -220,7 +220,8 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
      * @param dateFrom the date at or after which the instance should end
      * @throws IllegalArgumentException if reaching that instance takes more than a million periods
      */
-    protected void jumpToFirstEventAfterDate(Calendar cal, final long duration, final Date dateFrom)
+    protected void jumpToFirstEventAfterDate(Calendar cal, final long duration, final Date dateFrom, int... pos)
+        throws Exception
     {
         Calendar start = (Calendar) cal.clone();
         // Give up after a million periods (about 2,740 years of daily events) instead of looping for a long time.
@@ -228,7 +229,7 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
             if (increments >= MAX_SKIPPED_INSTANCES) {
                 throw new IllegalArgumentException("Recurrent event starts too far in the past.");
             }
-            incrementCalendarByOnePeriod(cal);
+            incrementCalendarByOnePeriod(cal, pos);
             resetTimeOfDay(cal, start);
         }
     }
