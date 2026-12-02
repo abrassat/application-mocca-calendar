@@ -31,8 +31,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Unit tests for the {@link AbstractRecurrentEventGenerator#jumpToFirstEventAfterDate(Calendar, long, Date)} variants
- * of the generators.
+ * Unit tests for the {@link AbstractRecurrentEventGenerator#jumpToFirstEventAfterDate(Calendar, long, Date, int...)}
+ * variants of the generators.
  *
  * @version $Id$
  */
@@ -41,7 +41,7 @@ class AbstractRecurrentEventGeneratorTest
     private static final long HOUR = TimeUnit.HOURS.toMillis(1);
 
     @Test
-    void jumpToFirstEventAfterDateFindsTheSameInstanceAsIncrementing()
+    void jumpToFirstEventAfterDateFindsTheSameInstanceAsIncrementing() throws Exception
     {
         List<AbstractRecurrentEventGenerator> generators = List.of(new DailyEventGenerator(),
             new WorkDaysEventGenerator(), new WeeklyEventGenerator(), new BiWeeklyEventGenerator(),
@@ -60,8 +60,7 @@ class AbstractRecurrentEventGeneratorTest
                 for (long duration : new long[] { HOUR, 26 * HOUR }) {
                     // Every 29 hours over more than a year, to hit all the days of the week and times of the day.
                     for (long from = startDate.getTimeInMillis() - 50 * HOUR;
-                        from < startDate.getTimeInMillis() + 10000 * HOUR; from += 29 * HOUR)
-                    {
+                        from < startDate.getTimeInMillis() + 10000 * HOUR; from += 29 * HOUR) {
                         Date dateFrom = new Date(from);
                         Calendar expected = (Calendar) startDate.clone();
                         // Days of the month 2 and 13 are the 1st and 2nd occurrence of their day of the week.
@@ -93,7 +92,7 @@ class AbstractRecurrentEventGeneratorTest
     }
 
     @Test
-    void jumpToFirstEventAfterDateGivesUpAfterAMillionPeriods()
+    void jumpToFirstEventAfterDateGivesUpAfterMaxSkippedInstances() throws Exception
     {
         // A daily generator without a jump of its own, so that it goes through the default loop.
         AbstractRecurrentEventGenerator generator = new AbstractRecurrentEventGenerator()
@@ -106,7 +105,10 @@ class AbstractRecurrentEventGeneratorTest
         };
         Calendar cal = Calendar.getInstance();
         cal.setTime(date(2000, Calendar.JANUARY, 1));
-        Date justReachable = date(4737, Calendar.NOVEMBER, 28);
+        cal.add(Calendar.DAY_OF_YEAR, AbstractRecurrentEventGenerator.MAX_SKIPPED_INSTANCES);
+        Date justReachable = cal.getTime();
+
+        cal.setTime(date(2000, Calendar.JANUARY, 1));
         generator.jumpToFirstEventAfterDate(cal, HOUR, justReachable);
         assertEquals(justReachable, cal.getTime());
 

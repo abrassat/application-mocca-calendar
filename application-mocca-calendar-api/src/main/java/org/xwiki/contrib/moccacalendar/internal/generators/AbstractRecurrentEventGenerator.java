@@ -127,9 +127,9 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
     }
 
     /**
-     * Implementation helper for {@link #jumpToFirstEventAfterDate(Calendar, long, Date)} for events repeating every
-     * {@code amount} {@code unit}s. The instance is counted from the start of the event, so that e.g. a monthly event
-     * on the 31st still lands on March 31 after jumping over February.
+     * Implementation helper for {@link #jumpToFirstEventAfterDate(Calendar, long, Date, int...)} for events repeating
+     * every {@code amount} {@code unit}s. The instance is counted from the start of the event, so that e.g. a monthly
+     * event on the 31st still lands on March 31 after jumping over February.
      *
      * @param cal the calendar, set to the start of the first instance of the event
      * @param unit the unit of the period of the event
@@ -218,7 +218,8 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
      * @param cal the calendar, set to the start of the first instance of the event
      * @param duration the duration of an instance in milliseconds
      * @param dateFrom the date at or after which the instance should end
-     * @throws IllegalArgumentException if reaching that instance takes more than a million periods
+     * @throws IllegalArgumentException if reaching that instance takes more than {@link #MAX_SKIPPED_INSTANCES}
+     *     periods
      */
     protected void jumpToFirstEventAfterDate(Calendar cal, final long duration, final Date dateFrom, int... pos)
         throws Exception
