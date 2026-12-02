@@ -224,10 +224,9 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
         throws Exception
     {
         Calendar start = (Calendar) cal.clone();
-        // Give up after a million periods (about 2,740 years of daily events) instead of looping for a long time.
         for (int increments = 0; cal.getTimeInMillis() + duration < dateFrom.getTime(); increments++) {
             if (increments >= MAX_SKIPPED_INSTANCES) {
-                throw new IllegalArgumentException("Recurrent event starts too far in the past.");
+                throw new IllegalArgumentException("Event recurrence limit reached.");
             }
             incrementCalendarByOnePeriod(cal, pos);
             resetTimeOfDay(cal, start);
