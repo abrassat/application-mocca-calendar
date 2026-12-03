@@ -88,7 +88,6 @@ class RecurrenceEdgeCasesTest
      * A monthly event on the 31st happens on the last day of shorter months, and on the 31st again afterwards.
      */
     @Test
-    @Disabled("Pending the month-end decision: clamp to the last day of shorter months, or skip them.")
     void monthlyOnThe31stClampsToTheLastDayOfShorterMonths()
     {
         assertEquals(List.of("2026-01-31 10:00", "2026-02-28 10:00", "2026-03-31 10:00", "2026-04-30 10:00",
@@ -114,7 +113,6 @@ class RecurrenceEdgeCasesTest
      * A quarterly event on the 31st happens on the last day of shorter months, and on the 31st again afterwards.
      */
     @Test
-    @Disabled("Pending the month-end decision: clamp to the last day of shorter months, or skip them.")
     void quarterlyOnThe31stClampsToTheLastDayOfShorterMonths()
     {
         assertEquals(List.of("2025-08-31 10:00", "2025-11-30 10:00", "2026-02-28 10:00", "2026-05-31 10:00"),
@@ -126,7 +124,6 @@ class RecurrenceEdgeCasesTest
      * A yearly event on February 29 happens on February 28 of common years, and on February 29 of leap years.
      */
     @Test
-    @Disabled("Pending the month-end decision: clamp to the last day of shorter months, or skip them.")
     void yearlyOnFebruary29ClampsToFebruary28InCommonYears()
     {
         assertEquals(List.of("2024-02-29 10:00", "2025-02-28 10:00", "2026-02-28 10:00", "2027-02-28 10:00",

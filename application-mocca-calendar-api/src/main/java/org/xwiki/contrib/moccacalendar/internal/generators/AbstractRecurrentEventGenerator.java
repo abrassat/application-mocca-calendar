@@ -171,6 +171,35 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
         }
     }
 
+    /**
+     * Set the day of the month of the calendar back to the one of the start of the event, or to the last day of the
+     * month for shorter months. Otherwise, once clamped (e.g. January 31 + 1 month = February 28), the day would stay
+     * clamped for the next instances.
+     *
+     * @param cal the calendar to fix
+     * @param start the start of the event
+     */
+    protected static void resetDayOfMonth(Calendar cal, Calendar start)
+    {
+        int day = Math.min(start.get(Calendar.DAY_OF_MONTH), cal.getActualMaximum(Calendar.DAY_OF_MONTH));
+        // Only when it changed, for the same reason as in resetTimeOfDay.
+        if (cal.get(Calendar.DAY_OF_MONTH) != day) {
+            cal.set(Calendar.DAY_OF_MONTH, day);
+        }
+    }
+
+    /**
+     * Fix the calendar after it was incremented by one period, so that the shifts of the increments don't add up over
+     * the instances. This implementation sets the time of day back to the one of the start of the event.
+     *
+     * @param cal the calendar to fix
+     * @param start the start of the event
+     */
+    protected void alignWithStart(Calendar cal, Calendar start)
+    {
+        resetTimeOfDay(cal, start);
+    }
+
     // separate helper method to actually create the events
     // to keep checkstyle from complaining
     protected List<EventInstance> createEventInstances(final XWikiDocument event, final Date startDate,
@@ -204,7 +233,7 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
             }
 
             incrementCalendarByOnePeriod(cal);
-            resetTimeOfDay(cal, start);
+            alignWithStart(cal, start);
         }
     
         return eventInstances;
@@ -230,7 +259,7 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
                 throw new IllegalArgumentException("Event recurrence limit reached.");
             }
             incrementCalendarByOnePeriod(cal, pos);
-            resetTimeOfDay(cal, start);
+            alignWithStart(cal, start);
         }
     }
 }

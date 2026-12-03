@@ -24,7 +24,6 @@ import java.util.Date;
 import java.util.List;
 
 import org.joda.time.DateTime;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.xwiki.contrib.moccacalendar.EventInstance;
 import org.xwiki.contrib.moccacalendar.internal.EventConstants;
@@ -51,7 +50,6 @@ class MonthlyEventGeneratorTest
     private MonthlyEventGenerator generator;
 
     @Test
-    @Disabled("Pending the month-end decision: clamp to the last day of shorter months, or skip them.")
     void firstInstanceKeepsTheDayOfMonthWhenJumpingOverFebruary()
     {
         DocumentReference eventClass = new DocumentReference("a", "b", "c");

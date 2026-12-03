@@ -19,7 +19,9 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
+import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
+import java.util.Date;
 
 import javax.inject.Named;
 import javax.inject.Singleton;
@@ -43,5 +45,18 @@ public class YearlyEventGenerator extends AbstractRecurrentEventGenerator
     protected void incrementCalendarByOnePeriod(Calendar cal, int... pos)
     {
         cal.add(Calendar.YEAR, 1);
+    }
+
+    @Override
+    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
+    {
+        jumpByWholePeriods(cal, ChronoUnit.YEARS, 1, duration, dateFrom);
+    }
+
+    @Override
+    protected void alignWithStart(Calendar cal, Calendar start)
+    {
+        resetDayOfMonth(cal, start);
+        super.alignWithStart(cal, start);
     }
 }
