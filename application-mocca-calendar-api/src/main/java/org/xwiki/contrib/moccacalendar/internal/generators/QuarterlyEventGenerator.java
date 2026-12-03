@@ -19,9 +19,7 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
-import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
-import java.util.Date;
 
 import javax.inject.Named;
 import javax.inject.Singleton;
@@ -37,26 +35,13 @@ import org.xwiki.component.annotation.Component;
 @Component
 @Singleton
 @Named("quarterly")
-public class QuarterlyEventGenerator extends AbstractRecurrentEventGenerator
+public class QuarterlyEventGenerator extends AbstractFixedPeriodEventGenerator
 {
     /**
-     * increment the calendar by three months.
+     * Default constructor.
      */
-    protected void incrementCalendarByOnePeriod(Calendar cal, int... pos)
+    public QuarterlyEventGenerator()
     {
-        cal.add(Calendar.MONTH, 3);
-    }
-
-    @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
-    {
-        jumpByWholePeriods(cal, ChronoUnit.MONTHS, 3, duration, dateFrom);
-    }
-
-    @Override
-    protected void alignWithStart(Calendar cal, Calendar start)
-    {
-        resetDayOfMonth(cal, start);
-        super.alignWithStart(cal, start);
+        super(Calendar.MONTH, 3);
     }
 }

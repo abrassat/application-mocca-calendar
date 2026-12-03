@@ -74,7 +74,7 @@ public class MonthlySpecificEventGenerator extends AbstractRecurrentEventGenerat
     }
 
     @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
+    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom)
     {
         int occurrence = getOccurrence(cal);
         Calendar start = (Calendar) cal.clone();
@@ -109,7 +109,7 @@ public class MonthlySpecificEventGenerator extends AbstractRecurrentEventGenerat
         Calendar start = (Calendar) cal.clone();
         int occurrence = getOccurrence(cal);
         try {
-            jumpToFirstEventAfterDate(cal, duration, dateFrom, occurrence);
+            jumpToFirstEventAfterDate(cal, duration, dateFrom);
         } catch (Exception e) {
             logger.warn("Error while computing first recurrent event occurrence for [{}]. Cause: [{}]", event,
                 ExceptionUtils.getRootCauseMessage(e));

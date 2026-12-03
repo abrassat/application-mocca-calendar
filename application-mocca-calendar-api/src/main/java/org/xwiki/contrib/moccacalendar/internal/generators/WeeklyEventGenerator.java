@@ -19,9 +19,7 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
-import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
-import java.util.Date;
 
 import javax.inject.Named;
 import javax.inject.Singleton;
@@ -37,20 +35,14 @@ import org.xwiki.component.annotation.Component;
 @Named("weekly")
 @Singleton
 @Component
-public class WeeklyEventGenerator extends AbstractRecurrentEventGenerator
+public class WeeklyEventGenerator extends AbstractFixedPeriodEventGenerator
 {
     /**
-     * increment the calendar by one week.
+     * Default constructor.
      */
-    protected void incrementCalendarByOnePeriod(Calendar cal, int... pos)
+    public WeeklyEventGenerator()
     {
-        cal.add(Calendar.WEEK_OF_YEAR, 1);
-    }
-
-    @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
-    {
-        jumpByWholePeriods(cal, ChronoUnit.WEEKS, 1, duration, dateFrom);
+        super(Calendar.WEEK_OF_YEAR, 1);
     }
 }
 

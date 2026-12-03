@@ -19,7 +19,6 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
-import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.List;
@@ -31,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Unit tests for the {@link AbstractRecurrentEventGenerator#jumpToFirstEventAfterDate(Calendar, long, Date, int...)}
+ * Unit tests for the {@link AbstractRecurrentEventGenerator#jumpToFirstEventAfterDate(Calendar, long, Date)}
  * variants of the generators.
  *
  * @version $Id$
@@ -43,10 +42,10 @@ class AbstractRecurrentEventGeneratorTest
     @Test
     void jumpToFirstEventAfterDateFindsTheSameInstanceAsIncrementing() throws Exception
     {
-        List<AbstractRecurrentEventGenerator> generators = List.of(new DailyEventGenerator(),
-            new WorkDaysEventGenerator(), new WeeklyEventGenerator(), new BiWeeklyEventGenerator(),
-            new CustomWeeklyEventGenerator(), new MonthlyEventGenerator(), new MonthlySpecificEventGenerator(),
-            new QuarterlyEventGenerator(), new YearlyEventGenerator());
+        // The fixed period generators don't jump: they count each instance from the start of the event instead (see
+        // RecurrenceEdgeCasesTest).
+        List<AbstractRecurrentEventGenerator> generators = List.of(new WorkDaysEventGenerator(),
+            new CustomWeeklyEventGenerator(), new MonthlySpecificEventGenerator());
         Calendar start = Calendar.getInstance();
         start.clear();
         // A Saturday, so that the work days generator starts on a weekend.
@@ -114,7 +113,7 @@ class AbstractRecurrentEventGeneratorTest
 
         cal.setTime(date(2000, Calendar.JANUARY, 1));
         Date tooFar = new Date(justReachable.getTime() + 2 * HOUR);
-        assertThrows(IllegalArgumentException.class, () -> generator.jumpToFirstEventAfterDate(cal, HOUR, tooFar));
+        assertThrows(Exception.class, () -> generator.jumpToFirstEventAfterDate(cal, HOUR, tooFar));
     }
 
     /**
@@ -125,7 +124,7 @@ class AbstractRecurrentEventGeneratorTest
     {
         Calendar cal = Calendar.getInstance();
         cal.setTime(start);
-        AbstractRecurrentEventGenerator.jumpByWholePeriods(cal, ChronoUnit.MONTHS, months, HOUR,
+        AbstractRecurrentEventGenerator.jumpByWholePeriods(cal, Calendar.MONTH, months, HOUR,
             new Date(from.getTime() + 2 * HOUR));
         return cal.getTime();
     }

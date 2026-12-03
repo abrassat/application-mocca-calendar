@@ -19,9 +19,7 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
-import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
-import java.util.Date;
 
 import javax.inject.Named;
 import javax.inject.Singleton;
@@ -37,19 +35,13 @@ import org.xwiki.component.annotation.Component;
 @Component
 @Singleton
 @Named("biweekly")
-public class BiWeeklyEventGenerator extends AbstractRecurrentEventGenerator
+public class BiWeeklyEventGenerator extends AbstractFixedPeriodEventGenerator
 {
     /**
-     * increment the calendar by two weeks.
+     * Default constructor.
      */
-    protected void incrementCalendarByOnePeriod(Calendar cal, int... pos)
+    public BiWeeklyEventGenerator()
     {
-        cal.add(Calendar.WEEK_OF_YEAR, 2);
-    }
-
-    @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
-    {
-        jumpByWholePeriods(cal, ChronoUnit.WEEKS, 2, duration, dateFrom);
+        super(Calendar.WEEK_OF_YEAR, 2);
     }
 }

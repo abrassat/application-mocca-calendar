@@ -19,14 +19,12 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
-import java.time.Instant;
-import java.time.ZonedDateTime;
-import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import javax.inject.Inject;
 
@@ -43,7 +41,7 @@ import com.xpn.xwiki.objects.BaseObject;
 
 /**
  * Base class to create recurrent events if the frequency is sufficient regular allow this.
- * Concrete subclasses must implement the {@link #incrementCalendarByOnePeriod(Calendar)} method.
+ * Concrete subclasses must implement the {@link #incrementCalendarByOnePeriod(Calendar, int...)} method.
  *
  * @version $Id: $
  * @since 2.7
@@ -127,30 +125,81 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
     }
 
     /**
-     * Implementation helper for {@link #jumpToFirstEventAfterDate(Calendar, long, Date, int...)} for events repeating
-     * every {@code amount} {@code unit}s. The instance is counted from the start of the event, so that e.g. a monthly
-     * event on the 31st still lands on March 31 after jumping over February.
+     * Implementation helper for {@link #jumpToFirstEventAfterDate(Calendar, long, Date)} for events repeating
+     * every {@code amount} {@code field}s.
      *
      * @param cal the calendar, set to the start of the first instance of the event
-     * @param unit the unit of the period of the event
-     * @param amount the number of units in the period of the event
+     * @param field the {@link Calendar} field of the period of the event, e.g. {@link Calendar#WEEK_OF_YEAR}
+     * @param amount the number of {@code field} units in the period of the event
      * @param duration the duration of an instance in milliseconds
      * @param dateFrom the date at or after which the instance should end
      */
-    protected static void jumpByWholePeriods(Calendar cal, ChronoUnit unit, int amount, long duration, Date dateFrom)
+    protected static void jumpByWholePeriods(Calendar cal, int field, int amount, long duration, Date dateFrom)
     {
-        ZonedDateTime start = cal.toInstant().atZone(cal.getTimeZone().toZoneId());
-        ZonedDateTime target = Instant.ofEpochMilli(dateFrom.getTime() - duration).atZone(start.getZone());
-        // Adding the whole periods between them to the start doesn't go past the target.
-        long periods = Math.max(unit.between(start, target) / amount, 0);
-        ZonedDateTime first = start.plus(periods * amount, unit);
-        // The periods computed above are rounded down, so reaching the target date can take one extra period. When the
-        // date gets clamped (e.g. January 31 + 1 month = February 28), a second extra period is needed, otherwise it
-        // can still fall short.
-        for (int extra = 1; extra <= 2 && first.isBefore(target); extra++) {
-            first = start.plus((periods + extra) * amount, unit);
+        long periods = countPeriodsToFirstEventAfterDate(cal, field, amount, duration, dateFrom);
+        cal.setTime(getInstanceStart(cal, field, amount, periods).getTime());
+    }
+
+    /**
+     * Count the periods between the start of an event repeating every {@code amount} {@code field}s and the start of
+     * its first instance ending at or after {@code dateFrom}.
+     *
+     * @param start the start of the first instance of the event
+     * @param field the {@link Calendar} field of the period of the event, e.g. {@link Calendar#MONTH}
+     * @param amount the number of {@code field} units in the period of the event
+     * @param duration the duration of an instance in milliseconds
+     * @param dateFrom the date at or after which the instance should end
+     * @return the number of periods to add to {@code start}
+     */
+    protected static long countPeriodsToFirstEventAfterDate(Calendar start, int field, int amount, long duration,
+        Date dateFrom)
+    {
+        Calendar target = (Calendar) start.clone();
+        target.setTimeInMillis(dateFrom.getTime() - duration);
+        // The whole periods between the start and the target, minus one so that neither a clamped day of the month nor
+        // a DST change can make it go past the first instance. The loop then only needs a few increments.
+        long periods = Math.max(unitsBetween(start, target, field) / amount - 1, 0);
+        while (getInstanceStart(start, field, amount, periods).before(target)) {
+            periods++;
         }
-        cal.setTimeInMillis(first.toInstant().toEpochMilli());
+        return periods;
+    }
+
+    /**
+     * Compute an instance of an event by adding whole periods to its start, instead of incrementing the previous
+     * instance, so that neither a day of the month clamped in a shorter month (e.g. January 31 + 1 month = February
+     * 28) nor a time of day moved by a DST change carries over to the next instances.
+     *
+     * @param start the start of the first instance of the event
+     * @param field the {@link Calendar} field of the period of the event, e.g. {@link Calendar#MONTH}
+     * @param amount the number of {@code field} units in the period of the event
+     * @param periods the number of periods to add to {@code start}
+     * @return the start of the instance
+     * @throws ArithmeticException if the instance is too far from the start
+     */
+    protected static Calendar getInstanceStart(Calendar start, int field, int amount, long periods)
+    {
+        Calendar cal = (Calendar) start.clone();
+        cal.add(field, Math.toIntExact(periods * amount));
+        resetTimeOfDay(cal, start);
+        return cal;
+    }
+
+    private static long unitsBetween(Calendar start, Calendar end, int field)
+    {
+        long months = (end.get(Calendar.YEAR) - start.get(Calendar.YEAR)) * 12L + end.get(Calendar.MONTH)
+            - start.get(Calendar.MONTH);
+        long days = (end.getTimeInMillis() - start.getTimeInMillis()) / TimeUnit.DAYS.toMillis(1);
+        switch (field) {
+            case Calendar.YEAR:
+                return months / 12;
+            case Calendar.MONTH:
+                return months;
+            case Calendar.WEEK_OF_YEAR:
+                return days / 7;
+            default:
+                return days;
+        }
     }
 
     /**
@@ -171,35 +220,6 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
         }
     }
 
-    /**
-     * Set the day of the month of the calendar back to the one of the start of the event, or to the last day of the
-     * month for shorter months. Otherwise, once clamped (e.g. January 31 + 1 month = February 28), the day would stay
-     * clamped for the next instances.
-     *
-     * @param cal the calendar to fix
-     * @param start the start of the event
-     */
-    protected static void resetDayOfMonth(Calendar cal, Calendar start)
-    {
-        int day = Math.min(start.get(Calendar.DAY_OF_MONTH), cal.getActualMaximum(Calendar.DAY_OF_MONTH));
-        // Only when it changed, for the same reason as in resetTimeOfDay.
-        if (cal.get(Calendar.DAY_OF_MONTH) != day) {
-            cal.set(Calendar.DAY_OF_MONTH, day);
-        }
-    }
-
-    /**
-     * Fix the calendar after it was incremented by one period, so that the shifts of the increments don't add up over
-     * the instances. This implementation sets the time of day back to the one of the start of the event.
-     *
-     * @param cal the calendar to fix
-     * @param start the start of the event
-     */
-    protected void alignWithStart(Calendar cal, Calendar start)
-    {
-        resetTimeOfDay(cal, start);
-    }
-
     // separate helper method to actually create the events
     // to keep checkstyle from complaining
     protected List<EventInstance> createEventInstances(final XWikiDocument event, final Date startDate,
@@ -215,7 +235,7 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
         } catch (Exception e) {
             logger.warn("Error while computing first recurrent event occurrence for [{}]. Cause: [{}]", event,
                 ExceptionUtils.getRootCauseMessage(e));
-            return Collections.emptyList();
+            return List.of();
         }
 
         List<EventInstance> eventInstances = new ArrayList<>();
@@ -233,7 +253,7 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
             }
 
             incrementCalendarByOnePeriod(cal);
-            alignWithStart(cal, start);
+            resetTimeOfDay(cal, start);
         }
     
         return eventInstances;
@@ -241,25 +261,27 @@ public abstract class AbstractRecurrentEventGenerator implements RecurrentEventG
 
     /**
      * Move the calendar from the start of the first instance of the recurrent event to the start of the first instance
-     * ending at or after {@code dateFrom}. This implementation increments it one period at a time; subclasses can
+     * ending at or after {@code dateFrom}. This implementation increments it one period at a time; subclasses should
      * override it to jump there directly.
      *
      * @param cal the calendar, set to the start of the first instance of the event
      * @param duration the duration of an instance in milliseconds
      * @param dateFrom the date at or after which the instance should end
-     * @throws IllegalArgumentException if reaching that instance takes more than {@link #MAX_SKIPPED_INSTANCES}
-     *     periods
+     * @throws Exception if something went wrong while jumping to the event (e.g. the recurrent event starting too
+     *     far in the past.
      */
-    protected void jumpToFirstEventAfterDate(Calendar cal, final long duration, final Date dateFrom, int... pos)
-        throws Exception
+    protected void jumpToFirstEventAfterDate(Calendar cal, final long duration, final Date dateFrom) throws Exception
     {
         Calendar start = (Calendar) cal.clone();
-        for (int increments = 0; cal.getTimeInMillis() + duration < dateFrom.getTime(); increments++) {
-            if (increments >= MAX_SKIPPED_INSTANCES) {
-                throw new IllegalArgumentException("Event recurrence limit reached.");
+        int i = 0;
+        // stupid, inefficient, but should work
+        while (cal.getTimeInMillis() + duration < dateFrom.getTime()) {
+            incrementCalendarByOnePeriod(cal);
+            resetTimeOfDay(cal, start);
+            i += 1;
+            if (i > MAX_SKIPPED_INSTANCES) {
+                throw new Exception("Event recurrence limit reached.");
             }
-            incrementCalendarByOnePeriod(cal, pos);
-            alignWithStart(cal, start);
         }
     }
 }

@@ -35,6 +35,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+import org.slf4j.Logger;
 import org.xwiki.contrib.moccacalendar.internal.EventConstants;
 import org.xwiki.model.reference.DocumentReference;
 
@@ -228,6 +229,18 @@ class RecurrenceEdgeCasesTest
     }
 
     /**
+     * A view at the end of the supported dates gives no instances instead of an error.
+     */
+    @Test
+    void viewAtTheEndOfTimeIsEmpty()
+    {
+        DailyEventGenerator generator = new DailyEventGenerator();
+        generator.logger = mock(Logger.class);
+        assertEquals(List.of(), generate(generator, parse("2026-01-01 10:00"), HOUR,
+            new Date(Long.MAX_VALUE - HOUR), new Date(Long.MAX_VALUE)));
+    }
+
+    /**
      * An instance overlapping the start of the viewed range is part of it, as for the other generators.
      */
     @Disabled("Fails on master as well as with the uncommitted generator changes.")
@@ -329,10 +342,8 @@ class RecurrenceEdgeCasesTest
 
     /**
      * An event starting before the Gregorian calendar was introduced in 1582 keeps its day of the month.
-     * {@link java.util.GregorianCalendar} uses the Julian calendar before it, but {@code java.time} doesn't.
      */
     @Test
-    @Disabled("Won't fix: events starting before 1582 are not realistic.")
     void monthlyStartingBefore1582KeepsItsDayOfTheMonth()
     {
         // The start date is interpreted as a Julian date by GregorianCalendar.

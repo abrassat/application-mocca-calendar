@@ -20,9 +20,7 @@
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
 import java.util.ArrayList;
-import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
-import java.util.Collections;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -57,9 +55,9 @@ public class CustomWeeklyEventGenerator extends AbstractRecurrentEventGenerator
     }
 
     @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
+    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom)
     {
-        jumpByWholePeriods(cal, ChronoUnit.WEEKS, 1, duration, dateFrom);
+        jumpByWholePeriods(cal, Calendar.WEEK_OF_YEAR, 1, duration, dateFrom);
     }
 
     @Override
@@ -75,9 +73,8 @@ public class CustomWeeklyEventGenerator extends AbstractRecurrentEventGenerator
         } catch (Exception e) {
             logger.warn("Error while computing first recurrent event occurrence for [{}]. Cause: [{}]", event,
                 ExceptionUtils.getRootCauseMessage(e));
-            return Collections.emptyList();
+            return List.of();
         }
-
         List<Object> rawDays = (List<Object>) event.getListValue("days");
         List<Integer> days =
             rawDays.stream().map(Object::toString).map(Integer::parseInt).sorted().collect(Collectors.toList());

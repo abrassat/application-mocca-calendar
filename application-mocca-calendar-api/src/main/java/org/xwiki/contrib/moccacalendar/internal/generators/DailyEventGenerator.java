@@ -19,9 +19,7 @@
  */
 package org.xwiki.contrib.moccacalendar.internal.generators;
 
-import java.time.temporal.ChronoUnit;
 import java.util.Calendar;
-import java.util.Date;
 
 import javax.inject.Named;
 import javax.inject.Singleton;
@@ -37,19 +35,13 @@ import org.xwiki.component.annotation.Component;
 @Component
 @Singleton
 @Named("daily")
-public class DailyEventGenerator extends AbstractRecurrentEventGenerator
+public class DailyEventGenerator extends AbstractFixedPeriodEventGenerator
 {
     /**
-     * increment the calendar by one day.
+     * Default constructor.
      */
-    protected void incrementCalendarByOnePeriod(Calendar cal, int... pos)
+    public DailyEventGenerator()
     {
-        cal.add(Calendar.DAY_OF_YEAR, 1);
-    }
-
-    @Override
-    protected void jumpToFirstEventAfterDate(Calendar cal, long duration, Date dateFrom, int... pos)
-    {
-        jumpByWholePeriods(cal, ChronoUnit.DAYS, 1, duration, dateFrom);
+        super(Calendar.DAY_OF_YEAR, 1);
     }
 }
